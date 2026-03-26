@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Produção - Placas Eletrônicas</title>
+  <style>
+    :root{
+      --azul:#2563eb;
+      --azul-claro:#3b82f6;
+      --azul-escuro:#1e3a8a;
+      --preto:#000a61;
+      --branco:#ffffff;
+      --cinza:#f5f7fb;
+      --borda:#cfd8e3;
+      --verde:#16a34a;
+      --vermelho:#dc2626;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:#eef2f7;
+      color:#111827;
+    }
+
+    .container{
+      max-width:1280px;
+      margin:18px auto;
+      padding:0 14px 24px;
+    }
+
+    .topo{
+      background:linear-gradient(180deg,var(--azul),var(--azul-claro));
+      color:var(--branco);
+      border-radius:14px 14px 0 0;
+      padding:22px 18px;
+      text-align:center;
+      box-shadow:0 8px 24px rgba(0,0,0,.12);
+    }
+
+    .topo h1{
+      margin:0;
+      font-size:28px;
+      font-weight:700;
+    }
+
+    .topo p{
+      margin:8px 0 0;
+      font-size:15px;
+      opacity:.95;
+    }
+
+    .acoes{
+      background:var(--azul-claro);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding:12px 16px;
+      flex-wrap:wrap;
+    }
+
+    .status-edicao{
+      color:var(--branco);
+      font-size:14px;
+      font-weight:700;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+
+    .status-bolinha{
+      width:12px;
+      height:12px;
+      border-radius:50%;
+      display:inline-block;
+      background:var(--vermelho);
+      box-shadow:0 0 0 3px rgba(255,255,255,.18);
+    }
+
+    .status-bolinha.liberado{
+      background:var(--verde);
+    }
+
+    .grupo-botoes{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+
+    button{
+      border:none;
+      border-radius:10px;
+      padding:12px 18px;
+      font-size:16px;
+      font-weight:700;
+      cursor:pointer;
+      transition:.2s;
+    }
+
+    button:hover{transform:translateY(-1px)}
+    .btn-branco{
+      background:var(--branco);
+      color:var(--azul);
+    }
+    .btn-preto{
+      background:var(--preto);
+      color:var(--branco);
+    }
+
+    .tabela-wrap{
+      overflow:auto;
+      background:var(--branco);
+      box-shadow:0 8px 24px rgba(0,0,0,.08);
+      border-radius:0 0 14px 14px;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      min-width:1100px;
+      background:var(--branco);
+    }
+
+    thead th{
+      background:var(--preto);
+      color:var(--branco);
+      padding:14px 10px;
+      border:1px solid #1f2937;
+      text-align:center;
+      font-size:16px;
+    }
+
+    tbody td, tfoot td{
+      border:1px solid var(--borda);
+      padding:10px 8px;
+      text-align:center;
+      background:#f8fafc;
+    }
+
+    tbody tr:nth-child(2n) td{
+      background:#eef4ff;
+    }
+
+    .col-placa{
+      text-align:left;
+      font-weight:700;
+      min-width:200px;
+      background:#ffffff !important;
+    }
+
+    .ponto{
+      display:inline-block;
+      width:12px;
+      height:12px;
+      border-radius:50%;
+      margin-right:10px;
+      vertical-align:middle;
+    }
+
+    .base{background:var(--azul)}
+    .torque{background:var(--preto)}
+
+    input[type="number"]{
+      width:118px;
+      padding:10px 8px;
+      border:1px solid #b7cdfc;
+      border-radius:8px;
+      text-align:center;
+      font-size:22px;
+      font-weight:700;
+      background:#fff;
+      color:#111827;
+      outline:none;
+      transition:.2s;
+    }
+
+    input[type="number"]:focus{
+      border-color:var(--azul);
+      box-shadow:0 0 0 3px rgba(37,99,235,.16);
+    }
+
+    input[type="number"]:disabled{
+      background:#e5e7eb;
+      color:#6b7280;
+      border-color:#d1d5db;
+      cursor:not-allowed;
+      box-shadow:none;
+    }
+
+    tfoot td{
+      background:var(--azul);
+      color:var(--branco);
+      font-size:16px;
+      font-weight:700;
+    }
+
+    .barra{
+      width:100%;
+      height:16px;
+      border-radius:999px;
+      background:#d1d5db;
+      overflow:hidden;
+      margin-bottom:6px;
+    }
+
+    .barra > div{
+      height:100%;
+      background:linear-gradient(90deg,var(--azul),#0f172a);
+      width:0%;
+      transition:.25s;
+    }
+
+    .painel{
+      margin-top:24px;
+      background:var(--branco);
+      border:1px solid var(--borda);
+      border-radius:14px;
+      padding:18px;
+    }
+
+    .painel h3{
+      margin:0 0 14px;
+      font-size:18px;
+      color:#111827;
+    }
+
+    .legenda{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(230px, 1fr));
+      gap:12px 20px;
+    }
+
+    .item-legenda{
+      display:flex;
+      align-items:flex-start;
+      gap:10px;
+      line-height:1.35;
+      font-size:15px;
+    }
+
+    .cor{
+      width:16px;
+      height:16px;
+      border-radius:4px;
+      margin-top:2px;
+      flex:0 0 16px;
+    }
+
+    .cards{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:16px;
+      margin-top:24px;
+    }
+
+    .card{
+      border-radius:14px;
+      padding:18px;
+      text-align:center;
+      box-shadow:0 6px 20px rgba(0,0,0,.08);
+    }
+
+    .card h2{
+      margin:0 0 6px;
+      font-size:46px;
+      line-height:1;
+    }
+
+    .card p{
+      margin:0;
+      font-size:16px;
+    }
+
+    .card.azul{
+      background:var(--azul);
+      color:var(--branco);
+    }
+
+    .card.preto{
+      background:var(--preto);
+      color:var(--branco);
+    }
+
+    .card.azul2{
+      background:var(--azul-claro);
+      color:var(--branco);
+    }
+
+    .card.escuro{
+      background:#9c0202;
+      color:var(--branco);
+    }
+
+    .rodape{
+      text-align:center;
+      color:#6b7280;
+      margin-top:22px;
+      font-size:14px;
+      line-height:1.5;
+    }
+
+    @media (max-width: 900px){
+      .cards{grid-template-columns:1fr 1fr}
+    }
+
+    @media (max-width: 560px){
+      .topo h1{font-size:22px}
+      .acoes{justify-content:center;}
+      .cards{grid-template-columns:1fr}
+      input[type="number"]{width:92px; font-size:18px}
+      .status-edicao{width:100%; justify-content:center;}
+      .grupo-botoes{width:100%; justify-content:center;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topo">
+      <h1>Controle de Produção</h1>
+      <p>Sistema de acompanhamento de processos</p>
+    </div>
+
+    <div class="acoes">
+      <div class="status-edicao">
+        <span id="statusBolinha" class="status-bolinha"></span>
+        <span id="statusEdicaoTexto">Somente visualização</span>
+      </div>
+
+      <div class="grupo-botoes">
+        <button id="btnEditar" class="btn-branco" onclick="alternarEdicao()">Editar</button>
+        <button class="btn-preto" onclick="salvarDados()">Salvar</button>
+      </div>
+    </div>
+
+    <div class="tabela-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tipo de Placa</th>
+            <th>Placas Totais</th>
+            <th>Em Programação</th>
+            <th>Em Teste</th>
+            <th>Disponíveis p/ Montagem</th>
+            <th>Montadas no Case</th>
+            <th>Validadas</th>
+            <th>Em Reparo</th>
+            <th>Progresso</th>
+          </tr>
+        </thead>
+        <tbody id="corpoTabela"></tbody>
+        <tfoot>
+          <tr>
+            <td style="text-align:left">TOTAIS</td>
+            <td id="tPlacasTotais">0</td>
+            <td id="tProgramacao">0</td>
+            <td id="tTeste">0</td>
+            <td id="tDisponiveis">0</td>
+            <td id="tMontadas">0</td>
+            <td id="tValidadas">0</td>
+            <td id="tReparo">0</td>
+            <td id="tProgresso">0%</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="painel">
+      <h3>Legenda das Fases:</h3>
+      <div class="legenda">
+        <div class="item-legenda"><span class="cor" style="background:#2563eb"></span><span>1. Placas Totais - Quantidade total cadastrada</span></div>
+        <div class="item-legenda"><span class="cor" style="background:#3b82f6"></span><span>2. Em Programação - Placas sendo programadas</span></div>
+        <div class="item-legenda"><span class="cor" style="background:#60a5fa"></span><span>3. Em Teste - Placas em fase de teste</span></div>
+        <div class="item-legenda"><span class="cor" style="background:#93c5fd"></span><span>4. Disponíveis - Prontas para montagem</span></div>
+        <div class="item-legenda"><span class="cor" style="background:#000000"></span><span>5. Montadas - Montadas no case</span></div>
+        <div class="item-legenda"><span class="cor" style="background:#16a34a"></span><span>6. Validadas - Aprovadas</span></div>
+        <div class="item-legenda"><span class="cor" style="background:#dc2626"></span><span>7. Em Reparo - Placas com defeito</span></div>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card azul">
+        <h2 id="cardTotal">0</h2>
+        <p>Total de Placas</p>
+      </div>
+      <div class="card preto">
+        <h2 id="cardProcesso">0</h2>
+        <p>Em Processo</p>
+      </div>
+      <div class="card azul2">
+        <h2 id="cardValidadas">0</h2>
+        <p>Validadas</p>
+      </div>
+      <div class="card escuro">
+        <h2 id="cardReparo">0</h2>
+        <p>Em Reparo</p>
+      </div>
+    </div>
+
+    <div class="rodape">
+      Sistema de Controle de Placas Eletrônicas<br/>
+      Para alterar a planilha, clique em <strong>Editar</strong> e informe a senha de liberação
+    </div>
+  </div>
+
+  <script>
+    const SENHA_EDICAO = "Sw202425";
+
+    const placasPadrao = [
+      {
+        id: "base",
+        nome: "Placa da Base",
+        classe: "base",
+        total: 0,
+        programacao: 0,
+        teste: 0,
+        disponiveis: 0,
+        montadas: 0,
+        validadas: 0,
+        reparo: 0
+      },
+      {
+        id: "torquimetro",
+        nome: "Placa do Torquímetro",
+        classe: "torque",
+        total: 0,
+        programacao: 0,
+        teste: 0,
+        disponiveis: 0,
+        montadas: 0,
+        validadas: 0,
+        reparo: 0
+      }
+    ];
+
+    let modoEdicao = false;
+
+    function carregarDados() {
+      const salvo = localStorage.getItem("controle_placas_eletronicas");
+      if (!salvo) return JSON.parse(JSON.stringify(placasPadrao));
+      try {
+        const dados = JSON.parse(salvo);
+        return Array.isArray(dados) ? dados : JSON.parse(JSON.stringify(placasPadrao));
+      } catch {
+        return JSON.parse(JSON.stringify(placasPadrao));
+      }
+    }
+
+    let placas = carregarDados();
+
+    function salvarDados() {
+      localStorage.setItem("controle_placas_eletronicas", JSON.stringify(placas));
+      alert("Dados salvos com sucesso.");
+    }
+
+    function salvarDadosSilencioso() {
+      localStorage.setItem("controle_placas_eletronicas", JSON.stringify(placas));
+    }
+
+    function atualizarStatusEdicao() {
+      const texto = document.getElementById("statusEdicaoTexto");
+      const bolinha = document.getElementById("statusBolinha");
+      const botao = document.getElementById("btnEditar");
+
+      if (modoEdicao) {
+        texto.textContent = "Edição liberado";
+        bolinha.classList.add("liberado");
+        botao.textContent = "Bloquear";
+      } else {
+        texto.textContent = "Somente visualização";
+        bolinha.classList.remove("liberado");
+        botao.textContent = "Editar";
+      }
+    }
+
+    function alternarEdicao() {
+      if (modoEdicao) {
+        modoEdicao = false;
+        atualizarStatusEdicao();
+        renderizar();
+        alert("Edição bloqueada novamente.");
+        return;
+      }
+
+      const senha = prompt("Digite a senha para liberar a edição da planilha:");
+
+      if (senha === null) return;
+
+      if (senha !== SENHA_EDICAO) {
+        modoEdicao = false;
+        atualizarStatusEdicao();
+        renderizar();
+        alert("Senha incorreta. A planilha continua bloqueada.");
+        return;
+      }
+
+      modoEdicao = true;
+      atualizarStatusEdicao();
+      renderizar();
+      alert("Edição liberada com sucesso.");
+    }
+
+    function limitarValor(valor, total) {
+      valor = Number(valor) || 0;
+      total = Number(total) || 0;
+      if (valor < 0) valor = 0;
+      if (valor > total) valor = total;
+      return valor;
+    }
+
+    function atualizarCampo(id, campo, valor) {
+      if (!modoEdicao) {
+        alert("Planilha bloqueada. Clique em Editar e informe a senha para alterar os dados.");
+        renderizar();
+        return;
+      }
+
+      const item = placas.find(p => p.id === id);
+      if (!item) return;
+
+      if (campo === "total") {
+        item.total = Math.max(0, Number(valor) || 0);
+        item.programacao = limitarValor(item.programacao, item.total);
+        item.teste = limitarValor(item.teste, item.total);
+        item.disponiveis = limitarValor(item.disponiveis, item.total);
+        item.montadas = limitarValor(item.montadas, item.total);
+        item.validadas = limitarValor(item.validadas, item.total);
+        item.reparo = limitarValor(item.reparo, item.total);
+      } else {
+        item[campo] = limitarValor(valor, item.total);
+      }
+
+      salvarDadosSilencioso();
+      renderizar();
+    }
+
+    function calcularProgresso(item) {
+      if (!item.total || item.total <= 0) return 0;
+      return Math.round((item.validadas / item.total) * 100);
+    }
+
+    function renderizar() {
+      const corpo = document.getElementById("corpoTabela");
+      corpo.innerHTML = "";
+
+      placas.forEach(item => {
+        const progresso = calcularProgresso(item);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="col-placa"><span class="ponto ${item.classe}"></span>${item.nome}</td>
+          <td><input type="number" min="0" value="${item.total}" ${modoEdicao ? "" : "disabled"} onchange="atualizarCampo('${item.id}','total',this.value)" /></td>
+          <td><input type="number" min="0" max="${item.total}" value="${item.programacao}" ${modoEdicao ? "" : "disabled"} onchange="atualizarCampo('${item.id}','programacao',this.value)" /></td>
+          <td><input type="number" min="0" max="${item.total}" value="${item.teste}" ${modoEdicao ? "" : "disabled"} onchange="atualizarCampo('${item.id}','teste',this.value)" /></td>
+          <td><input type="number" min="0" max="${item.total}" value="${item.disponiveis}" ${modoEdicao ? "" : "disabled"} onchange="atualizarCampo('${item.id}','disponiveis',this.value)" /></td>
+          <td><input type="number" min="0" max="${item.total}" value="${item.montadas}" ${modoEdicao ? "" : "disabled"} onchange="atualizarCampo('${item.id}','montadas',this.value)" /></td>
+          <td><input type="number" min="0" max="${item.total}" value="${item.validadas}" ${modoEdicao ? "" : "disabled"} onchange="atualizarCampo('${item.id}','validadas',this.value)" /></td>
+          <td><input type="number" min="0" max="${item.total}" value="${item.reparo}" ${modoEdicao ? "" : "disabled"} onchange="atualizarCampo('${item.id}','reparo',this.value)" /></td>
+          <td>
+            <div class="barra"><div style="width:${progresso}%"></div></div>
+            <strong>${progresso}%</strong>
+          </td>
+        `;
+        corpo.appendChild(tr);
+      });
+
+      const totais = placas.reduce((acc, item) => {
+        acc.total += Number(item.total) || 0;
+        acc.programacao += Number(item.programacao) || 0;
+        acc.teste += Number(item.teste) || 0;
+        acc.disponiveis += Number(item.disponiveis) || 0;
+        acc.montadas += Number(item.montadas) || 0;
+        acc.validadas += Number(item.validadas) || 0;
+        acc.reparo += Number(item.reparo) || 0;
+        return acc;
+      }, {
+        total:0, programacao:0, teste:0, disponiveis:0, montadas:0, validadas:0, reparo:0
+      });
+
+      const progressoTotal = totais.total > 0 ? Math.round((totais.validadas / totais.total) * 100) : 0;
+      const emProcesso = totais.programacao + totais.teste + totais.disponiveis + totais.montadas;
+
+      document.getElementById("tPlacasTotais").textContent = totais.total;
+      document.getElementById("tProgramacao").textContent = totais.programacao;
+      document.getElementById("tTeste").textContent = totais.teste;
+      document.getElementById("tDisponiveis").textContent = totais.disponiveis;
+      document.getElementById("tMontadas").textContent = totais.montadas;
+      document.getElementById("tValidadas").textContent = totais.validadas;
+      document.getElementById("tReparo").textContent = totais.reparo;
+      document.getElementById("tProgresso").textContent = progressoTotal + "%";
+
+      document.getElementById("cardTotal").textContent = totais.total;
+      document.getElementById("cardProcesso").textContent = emProcesso;
+      document.getElementById("cardValidadas").textContent = totais.validadas;
+      document.getElementById("cardReparo").textContent = totais.reparo;
+    }
+
+    atualizarStatusEdicao();
+    renderizar();
+  </script>
+</body>
+</html>
